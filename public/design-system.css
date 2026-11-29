@@ -1,0 +1,80 @@
+/* Design system de la suite: capa 1 (primitivas), capa 2 (semánticas: se edita esta), forma y medidas. */
+:root {
+  /* Primitivas: no usar fuera de este archivo */
+  --ds-c-white: #ffffff; --ds-c-gray-50: #f9fafb; --ds-c-gray-100: #f3f4f6;
+  --ds-c-gray-200: #e5e7eb; --ds-c-gray-300: #d1d5db;
+  --ds-c-ink: #1f2937; --ds-c-ink-soft: #6b7280;
+  --ds-c-red: #a1392c; --ds-c-red-soft: #f7e2dd;
+  --ds-c-green: #2f7a3c; --ds-c-green-soft: #e4f3e5;
+  --ds-c-amber: #a8650f; --ds-c-amber-soft: #fbead0;
+  --ds-c-stone: #78716c; --ds-c-stone-soft: #f5f5f4;
+  --ds-c-cat-1: #2a78d6; --ds-c-cat-2: #eb6834; --ds-c-cat-3: #1baf7a; --ds-c-cat-4: #eda100;
+
+  --ds-font-sans: Roboto, Helvetica, -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+}
+
+:root {
+  /* Semánticas (ESTA capa se edita) */
+  --ds-accent: var(--ds-c-ink);
+  --ds-accent-fg: var(--ds-c-white);
+  --ds-bg: var(--ds-c-white);
+  --ds-surface: var(--ds-c-white);
+  --ds-surface-2: var(--ds-c-gray-100);
+  --ds-border: var(--ds-c-gray-200);
+  --ds-border-strong: var(--ds-c-gray-300);
+  --ds-fg: var(--ds-c-ink);
+  --ds-fg-muted: var(--ds-c-ink-soft);
+  --ds-danger: var(--ds-c-red);  --ds-danger-bg: var(--ds-c-red-soft);
+  --ds-ok: var(--ds-c-green);    --ds-ok-bg: var(--ds-c-green-soft);
+  --ds-warn: var(--ds-c-amber);  --ds-warn-bg: var(--ds-c-amber-soft);
+  --ds-idle: var(--ds-c-stone);  --ds-idle-bg: var(--ds-c-stone-soft);
+  --ds-cat-1: var(--ds-c-cat-1);
+  --ds-cat-2: var(--ds-c-cat-2);
+  --ds-cat-3: var(--ds-c-cat-3);
+  --ds-cat-4: var(--ds-c-cat-4);
+
+  /* Forma */
+  --ds-radius-pill: 999px;
+  --ds-radius-button: var(--ds-radius-pill);
+  --ds-radius-card: 10px;
+  --ds-radius-panel: 12px;
+  --ds-radius-nav: 10px;
+
+  /* Medidas */
+  --ds-control-height: 40px;
+  --ds-touch-min: 44px;
+  --ds-content-max: 960px;
+  --ds-field-font-size: 16px;   /* iOS no hace zoom con 16px */
+  --ds-field-min-height: 44px;
+  --ds-field-radius: 7px;
+  --ds-icon-size: 18px;
+  --ds-gap: 8px;
+  --ds-padding-x: 14px;
+
+  /* Escala tipográfica de fichas */
+  --ds-text-title: 18px;    --ds-text-title-lh: 24px;
+  --ds-text-subtitle: 14px; --ds-text-subtitle-lh: 20px;
+  --ds-text-info: 13px;     --ds-text-info-lh: 18px;
+
+  --ds-card-pad: 14px;
+  --ds-z-fab: 14;
+  --ds-z-confirm: 30;
+  --ds-transition: 160ms ease;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0 auto;
+  max-width: var(--ds-content-max);
+  background: var(--ds-bg);
+  color: var(--ds-fg);
+  font-family: var(--ds-font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Un solo anillo de foco para toda la suite */
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 2px solid var(--ds-accent);
+  outline-offset: 2px;
+}
+button { font-family: inherit; cursor: pointer; }

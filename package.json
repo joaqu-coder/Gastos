@@ -1,0 +1,13 @@
+{
+  "name": "gastos",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Gastos personales: Cloudflare Worker + HTML/JS vanilla + JSON en GitHub",
+  "scripts": {
+    "test": "node --test tests/ids.test.mjs tests/core.test.mjs tests/worker.test.mjs",
+    "test:ids": "node --test tests/ids.test.mjs",
+    "test:core": "node --test tests/core.test.mjs",
+    "test:worker": "node --test tests/worker.test.mjs"
+  }
+}

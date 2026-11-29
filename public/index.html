@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#ffffff">
+<meta name="description" content="Gastos personales: movimientos por mes, categorías y sincronización.">
+<title>Gastos</title>
+<link rel="manifest" href="/manifest.json">
+<link rel="stylesheet" href="/design-system.css">
+<link rel="stylesheet" href="/ui-kit.css">
+</head>
+<body>
+
+<header class="app-header">
+  <h1 class="app-title">Gastos</h1>
+  <span id="estadoSync" class="estado-sync" role="status" aria-live="polite" data-estado="al_dia">Al día</span>
+  <button id="btnMenu" class="btn-icono" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="menu" aria-label="Menú">⋮</button>
+  <div id="menu" class="menu" hidden>
+    <button class="menu-item" type="button" data-accion="sync">Actualizar datos</button>
+    <button class="menu-item" type="button" data-accion="importar">Importar copia JSON…</button>
+    <button class="menu-item" type="button" data-accion="exportar">Exportar copia JSON</button>
+    <button class="menu-item" type="button" data-accion="clave">Cambiar clave</button>
+  </div>
+  <input id="inputImportar" type="file" accept="application/json,.json" hidden>
+</header>
+
+<main class="contenido">
+  <nav class="mes-nav" aria-label="Elegir mes">
+    <button id="mesAnterior" class="btn btn-outline" type="button" aria-label="Mes anterior">‹</button>
+    <label class="mes-actual"><span id="mesTexto"></span><input id="mesSelector" type="month" aria-label="Ir a un mes"></label>
+    <button id="mesSiguiente" class="btn btn-outline" type="button" aria-label="Mes siguiente">›</button>
+  </nav>
+
+  <section class="resumen" aria-label="Resumen del mes">
+    <div class="tarjeta-resumen"><span class="rotulo">Ingresos</span><strong id="totIngresos" class="monto"></strong></div>
+    <div class="tarjeta-resumen"><span class="rotulo">Gastos</span><strong id="totGastos" class="monto"></strong></div>
+    <div class="tarjeta-resumen"><span class="rotulo">Balance</span><strong id="totBalance" class="monto"></strong></div>
+  </section>
+
+  <div id="filtros" class="filtros" role="group" aria-label="Filtrar por categoría"></div>
+  <div id="lista"></div>
+  <p id="vacio" class="vacio" hidden>No hay movimientos en este mes.</p>
+</main>
+
+<button id="fab" class="fab" type="button" aria-label="Nuevo movimiento">+</button>
+
+<dialog id="dlgMovimiento" class="dialogo" aria-labelledby="dlgTitulo">
+  <form id="formMovimiento" novalidate>
+    <h2 id="dlgTitulo">Nuevo movimiento</h2>
+    <label class="campo">Concepto
+      <input name="concepto" maxlength="80" autocomplete="off" required>
+    </label>
+    <div class="fila-2">
+      <label class="campo">Monto ($)
+        <input name="monto" inputmode="decimal" placeholder="1.234,50" autocomplete="off">
+      </label>
+      <label class="campo">Mes
+        <input name="mes" type="month" required>
+      </label>
+    </div>
+    <div class="fila-2">
+      <label class="campo">Tipo <select name="tipo"></select></label>
+      <label class="campo">Categoría <select name="categoria"></select></label>
+    </div>
+    <label class="campo">Medio <select name="medio"></select></label>
+    <label class="campo">Nota <input name="nota" maxlength="200" autocomplete="off"></label>
+    <p id="errores" class="errores" role="alert"></p>
+    <div class="acciones">
+      <button id="btnCancelar" class="btn btn-secondary btn-grow" type="button">Cancelar</button>
+      <button id="btnEliminar" class="btn btn-danger btn-grow" type="button">Eliminar</button>
+      <button class="btn btn-primary btn-grow" type="submit">Guardar</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlgConfirmar" class="dialogo" aria-labelledby="confirmarTitulo">
+  <h2 id="confirmarTitulo">Hay cambios sin guardar</h2>
+  <p>Si salís ahora, se pierden.</p>
+  <div class="acciones">
+    <button id="confirmarSeguir" class="btn btn-secondary btn-grow" type="button">Seguir editando</button>
+    <button id="confirmarDescartar" class="btn btn-danger btn-grow" type="button">Descartar</button>
+    <button id="confirmarGuardar" class="btn btn-primary btn-grow" type="button">Guardar</button>
+  </div>
+</dialog>
+
+<dialog id="dlgClave" class="dialogo" aria-labelledby="claveTitulo">
+  <form id="formClave" novalidate>
+    <h2 id="claveTitulo">Clave de acceso</h2>
+    <p>Esta clave queda guardada en este dispositivo.</p>
+    <label class="campo">Clave <input id="inputClave" name="clave" type="password" autocomplete="current-password" required></label>
+    <p id="errorClave" class="errores" role="alert"></p>
+    <div class="acciones">
+      <button id="claveCancelar" class="btn btn-secondary btn-grow" type="button">Cancelar</button>
+      <button class="btn btn-primary btn-grow" type="submit">Entrar</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="toast" class="toast" role="status" hidden>
+  <span id="toastTexto"></span>
+  <button id="toastDeshacer" class="btn" type="button" hidden>Deshacer</button>
+</div>
+
+<script src="/lib/core.js"></script>
+<script src="/app.js"></script>
+<script>
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/sw.js').catch(function () {});
+  }
+</script>
+</body>
+</html>

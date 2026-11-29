@@ -1,0 +1,14 @@
+name = "gastos"
+main = "worker.js"
+compatibility_date = "2025-01-01"
+
+# Estáticos desde public/. No agregar [env.*]: el deploy queda sin binding y deja de servir la app.
+[assets]
+directory = "./public"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+
+[vars]
+# Repo de DATOS (privado, distinto del código). Cambiar por el propio.
+GITHUB_REPO = "joaqu-coder/gastos-datos"
+GITHUB_BRANCH = "main"
