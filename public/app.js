@@ -42,6 +42,8 @@
   var base = leer(K.base);
   var mes = C.mesActual();
   var filtro = '';
+  var panel = 'gastos';          // ingresos | gastos | situacion | historial
+  var filtroHist = 'todos';      // todos | ingresos | gastos
   var editandoId = null;
   var formSnapshot = '';
   var bajaEnCurso = null;   // { registro, indice, timer } ; la baja real se sube al vencer el toast
@@ -225,42 +227,125 @@
     cont.innerHTML = html;
   }
 
-  function renderLista(movs) {
-    var visibles = movs.filter(function (m) { return filtro === '' || m.categoria === filtro; });
+  function itemHtml(m) {
+    var ingreso = C.esIngreso(m);
+    var dato = (TIPO_LABEL[m.tipo] || m.tipo) + ' · ' + (MEDIO_LABEL[m.medio] || m.medio || '—');
+    if (m.nota) dato += ' · ' + m.nota;
+    return '<button class="mov' + (ingreso ? ' mov-ingreso' : '') + '" type="button" data-id="' + C.esc(m.id) + '">' +
+      '<span class="mov-texto"><span class="mov-titulo">' + C.esc(m.concepto) + '</span>' +
+      '<span class="mov-dato">' + C.esc(dato) + '</span></span>' +
+      '<span class="monto">' + (ingreso ? '+ ' : '') + C.esc(C.formatMonto(m.monto_c)) + '</span></button>';
+  }
+
+  // Agrupa por categoría con subtotal. Recibe movimientos ya filtrados.
+  function gruposHtml(movs) {
     var grupos = {};
-    visibles.forEach(function (m) { (grupos[m.categoria] = grupos[m.categoria] || []).push(m); });
+    movs.forEach(function (m) { (grupos[m.categoria] = grupos[m.categoria] || []).push(m); });
     var html = '';
     Object.keys(grupos).sort().forEach(function (cat) {
       var items = grupos[cat].slice().sort(function (a, b) { return a.concepto.localeCompare(b.concepto, 'es'); });
       var sub = C.sumar(items);
       html += '<section class="grupo"><h2><span>' + C.esc(cat) + '</span><span>' +
         C.esc(C.formatMonto(sub.gastos > 0 ? sub.gastos : sub.ingresos)) + '</span></h2>';
-      items.forEach(function (m) {
-        var ingreso = C.esIngreso(m);
-        var dato = (TIPO_LABEL[m.tipo] || m.tipo) + ' · ' + (MEDIO_LABEL[m.medio] || m.medio || '—');
-        if (m.nota) dato += ' · ' + m.nota;
-        html += '<button class="mov' + (ingreso ? ' mov-ingreso' : '') + '" type="button" data-id="' + C.esc(m.id) + '">' +
-          '<span class="mov-texto"><span class="mov-titulo">' + C.esc(m.concepto) + '</span>' +
-          '<span class="mov-dato">' + C.esc(dato) + '</span></span>' +
-          '<span class="monto">' + (ingreso ? '+ ' : '') + C.esc(C.formatMonto(m.monto_c)) + '</span></button>';
-      });
+      items.forEach(function (m) { html += itemHtml(m); });
       html += '</section>';
     });
-    $('lista').innerHTML = html;
+    return html;
+  }
+
+  function renderIngresos(movs) {
+    var ingresos = movs.filter(function (m) { return C.esIngreso(m); });
+    $('totIngresosPanel').textContent = C.formatMonto(C.sumar(ingresos).ingresos);
+    $('listaIngresos').innerHTML = gruposHtml(ingresos);
+    $('vacioIngresos').hidden = ingresos.length > 0;
+  }
+
+  function renderGastos(movs) {
+    var gastos = movs.filter(function (m) { return !C.esIngreso(m); });
+    renderFiltros(gastos);
+    var visibles = gastos.filter(function (m) { return filtro === '' || m.categoria === filtro; });
+    $('lista').innerHTML = gruposHtml(visibles);
     $('vacio').hidden = visibles.length > 0;
+  }
+
+  // Desglose simple: suma por clave (concepto o categoría), de mayor a menor.
+  function desgloseHtml(movs, clave) {
+    var acum = {};
+    movs.forEach(function (m) { acum[m[clave]] = (acum[m[clave]] || 0) + m.monto_c; });
+    var claves = Object.keys(acum).sort(function (a, b) { return acum[b] - acum[a]; });
+    if (!claves.length) return '<p class="vacio-linea">Sin movimientos.</p>';
+    return claves.map(function (k) {
+      return '<div class="fila-desglose"><span>' + C.esc(k) + '</span><span class="monto">' +
+        C.esc(C.formatMonto(acum[k])) + '</span></div>';
+    }).join('');
+  }
+
+  function renderSituacion(movs) {
+    var t = C.sumar(movs);
+    $('sitIngresos').textContent = C.formatMonto(t.ingresos);
+    $('sitGastos').textContent = C.formatMonto(t.gastos);
+    $('sitBalance').textContent = C.formatMonto(t.balance);
+    $('sitBalance').className = 'monto' + (t.balance < 0 ? ' negativo' : '');
+    $('sitIngresosDetalle').innerHTML = desgloseHtml(movs.filter(function (m) { return C.esIngreso(m); }), 'concepto');
+    $('sitGastosDetalle').innerHTML = desgloseHtml(movs.filter(function (m) { return !C.esIngreso(m); }), 'categoria');
+  }
+
+  // Historial: todos los meses, del más nuevo al más viejo, con el filtro de tipo.
+  function renderHistorial() {
+    var porMes = {};
+    datos.movimientos.forEach(function (m) { (porMes[m.mes] = porMes[m.mes] || []).push(m); });
+    var html = '';
+    Object.keys(porMes).sort().reverse().forEach(function (mesK) {
+      var visibles = porMes[mesK].filter(function (m) {
+        if (filtroHist === 'ingresos') return C.esIngreso(m);
+        if (filtroHist === 'gastos') return !C.esIngreso(m);
+        return true;
+      });
+      if (!visibles.length) return;
+      var t = C.sumar(visibles);
+      var resumen = filtroHist === 'ingresos' ? 'Ingresos ' + C.formatMonto(t.ingresos)
+        : filtroHist === 'gastos' ? 'Gastos ' + C.formatMonto(t.gastos)
+        : 'Balance ' + C.formatMonto(t.balance);
+      html += '<section class="grupo"><h2><span>' + C.esc(etiquetaMes(mesK)) + '</span><span>' + C.esc(resumen) + '</span></h2>';
+      visibles.slice().sort(function (a, b) {
+        return a.categoria.localeCompare(b.categoria, 'es') || a.concepto.localeCompare(b.concepto, 'es');
+      }).forEach(function (m) { html += itemHtml(m); });
+      html += '</section>';
+    });
+    $('listaHistorial').innerHTML = html;
+    $('vacioHistorial').hidden = html !== '';
+    document.querySelectorAll('[data-hist]').forEach(function (b) {
+      b.setAttribute('aria-pressed', String(b.getAttribute('data-hist') === filtroHist));
+    });
+  }
+
+  function mostrarPanel() {
+    document.querySelectorAll('[data-panel-sec]').forEach(function (sec) {
+      sec.hidden = sec.getAttribute('data-panel-sec') !== panel;
+    });
+    document.querySelectorAll('[data-tab]').forEach(function (b) {
+      var on = b.getAttribute('data-tab') === panel;
+      b.classList.toggle('activa', on);
+      if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+    });
+    $('mesNav').hidden = panel === 'historial';
   }
 
   function render() {
     $('mesTexto').textContent = etiquetaMes(mes);
     $('mesSelector').value = mes;
     var movs = datos.movimientos.filter(function (m) { return m.mes === mes; });
-    var t = C.sumar(movs);
-    $('totIngresos').textContent = C.formatMonto(t.ingresos);
-    $('totGastos').textContent = C.formatMonto(t.gastos);
-    $('totBalance').textContent = C.formatMonto(t.balance);
-    $('totBalance').className = 'monto' + (t.balance < 0 ? ' negativo' : '');
-    renderFiltros(movs);
-    renderLista(movs);
+    renderIngresos(movs);
+    renderGastos(movs);
+    renderSituacion(movs);
+    renderHistorial();
+    mostrarPanel();
+  }
+
+  function irA(p) {
+    panel = p;
+    render();
+    window.scrollTo(0, 0);
   }
 
   // ---------- Formulario ----------
@@ -303,8 +388,12 @@
     editandoId = null;
     $('dlgTitulo').textContent = 'Nuevo movimiento';
     $('btnEliminar').hidden = true;
-    prepararFormulario({ concepto: '', monto: '', mes: mes, tipo: 'fijo',
-      categoria: datos.categorias[0] || '', medio: 'transferencia', nota: '' });
+    // En el panel Ingresos, el alta arranca como ingreso; en el resto, como gasto.
+    var esIngreso = panel === 'ingresos';
+    prepararFormulario({ concepto: '', monto: '', mes: mes,
+      tipo: esIngreso ? 'ingreso' : 'fijo',
+      categoria: esIngreso ? 'ingreso' : (datos.categorias[0] || ''),
+      medio: esIngreso ? '—' : 'transferencia', nota: '' });
     $('dlgMovimiento').showModal();
     $('formMovimiento').elements.concepto.focus();
   }
@@ -504,9 +593,21 @@
       filtro = b.getAttribute('data-cat');
       render();
     });
-    $('lista').addEventListener('click', function (e) {
-      var b = e.target.closest('[data-id]');
-      if (b) abrirEditar(b.getAttribute('data-id'));
+    ['lista', 'listaIngresos', 'listaHistorial'].forEach(function (id) {
+      $(id).addEventListener('click', function (e) {
+        var b = e.target.closest('[data-id]');
+        if (b) abrirEditar(b.getAttribute('data-id'));
+      });
+    });
+    document.querySelector('.tabs').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-tab]');
+      if (b) irA(b.getAttribute('data-tab'));
+    });
+    $('filtrosHist').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-hist]');
+      if (!b) return;
+      filtroHist = b.getAttribute('data-hist');
+      render();
     });
 
     $('fab').addEventListener('click', abrirAlta);

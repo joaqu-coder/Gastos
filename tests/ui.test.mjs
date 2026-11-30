@@ -87,3 +87,63 @@ test('alta de movimiento: guarda en centavos, escapa HTML y sincroniza', { skip:
     await browser.close();
   }
 });
+
+test('paneles: ingresos, gastos, situación e historial; alta de ingreso manual', { skip: !chromium && 'playwright no disponible' }, async () => {
+  reiniciarRemoto();
+  const d = new Date();
+  const mes = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+  const mov = (id, concepto, categoria, tipo, monto_c) => ({ id, mes, concepto, categoria, tipo, monto_c, medio: '—', fuente: 'planilla', estado: 'confirmado_resumen', nota: '' });
+  remoto.movimientos = [
+    mov('a1', 'Sueldo', 'ingreso', 'ingreso', 1000000),
+    mov('a2', 'Alquiler', 'vivienda', 'fijo', 300000)
+  ];
+  const browser = await chromium.launch({ args: ['--no-sandbox'] });
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 800 } });
+    const errores = [];
+    page.on('pageerror', (e) => errores.push(e.message));
+    await page.goto(base + '/');
+    await page.waitForFunction(() => document.querySelector('#listaIngresos')?.textContent.includes('Sueldo'));
+
+    // Gastos (panel inicial): solo el alquiler, sin ingresos.
+    const gastos = await page.textContent('#lista');
+    assert.ok(gastos.includes('Alquiler') && !gastos.includes('Sueldo'), 'Gastos no muestra ingresos');
+    assert.equal(await page.isVisible('#lista'), true);
+
+    // Situación: totales y desgloses.
+    await page.click('[data-tab="situacion"]');
+    assert.ok((await page.textContent('#sitIngresos')).includes('10.000'), 'ingresos del mes');
+    assert.ok((await page.textContent('#sitGastos')).includes('3.000'), 'gastos del mes');
+    assert.ok((await page.textContent('#sitIngresosDetalle')).includes('Sueldo'), 'desglose de sueldo');
+    assert.ok((await page.textContent('#sitGastosDetalle')).includes('vivienda'), 'desglose por categoría');
+
+    // Ingresos: el + arranca como ingreso y se guarda como tal.
+    await page.click('[data-tab="ingresos"]');
+    await page.click('#fab');
+    assert.equal(await page.inputValue('select[name=tipo]'), 'ingreso');
+    await page.fill('input[name=concepto]', 'Venta usada');
+    await page.fill('input[name=monto]', '500');
+    await page.click('button[type=submit]');
+    await page.waitForFunction(() => document.querySelector('#listaIngresos')?.textContent.includes('Venta usada'));
+    assert.ok(await esperar(() => remoto.movimientos.some((m) => m.concepto === 'Venta usada' && m.tipo === 'ingreso'), 8000), 'el ingreso llegó al servidor');
+
+    // Gastos no muestra el ingreso nuevo.
+    await page.click('[data-tab="gastos"]');
+    assert.equal((await page.textContent('#lista')).includes('Venta usada'), false);
+
+    // Historial: todos los movimientos, y el filtro de tipo funciona.
+    await page.click('[data-tab="historial"]');
+    const hist = await page.textContent('#listaHistorial');
+    assert.ok(hist.includes('Sueldo') && hist.includes('Alquiler') && hist.includes('Venta usada'), 'historial completo');
+    await page.click('[data-hist="gastos"]');
+    const soloGastos = await page.textContent('#listaHistorial');
+    assert.ok(soloGastos.includes('Alquiler') && !soloGastos.includes('Sueldo'), 'filtro de gastos en historial');
+    assert.equal(await page.isHidden('#mesNav'), true, 'el selector de mes no aparece en historial');
+
+    const desbordado = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+    assert.equal(desbordado, false, 'sin scroll horizontal en 390 px');
+    assert.deepEqual(errores, [], 'sin errores de JS');
+  } finally {
+    await browser.close();
+  }
+});

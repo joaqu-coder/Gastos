@@ -27,24 +27,53 @@
 </header>
 
 <main class="contenido">
-  <nav class="mes-nav" aria-label="Elegir mes">
+  <nav id="mesNav" class="mes-nav" aria-label="Elegir mes">
     <button id="mesAnterior" class="btn btn-outline" type="button" aria-label="Mes anterior">‹</button>
     <label class="mes-actual"><span id="mesTexto"></span><input id="mesSelector" type="month" aria-label="Ir a un mes"></label>
     <button id="mesSiguiente" class="btn btn-outline" type="button" aria-label="Mes siguiente">›</button>
   </nav>
 
-  <section class="resumen" aria-label="Resumen del mes">
-    <div class="tarjeta-resumen"><span class="rotulo">Ingresos</span><strong id="totIngresos" class="monto"></strong></div>
-    <div class="tarjeta-resumen"><span class="rotulo">Gastos</span><strong id="totGastos" class="monto"></strong></div>
-    <div class="tarjeta-resumen"><span class="rotulo">Balance</span><strong id="totBalance" class="monto"></strong></div>
+  <section data-panel-sec="ingresos" aria-label="Ingresos del mes" hidden>
+    <div class="resumen-simple"><span class="rotulo">Total de ingresos del mes</span><strong id="totIngresosPanel" class="monto"></strong></div>
+    <div id="listaIngresos"></div>
+    <p id="vacioIngresos" class="vacio" hidden>No hay ingresos cargados en este mes.</p>
   </section>
 
-  <div id="filtros" class="filtros" role="group" aria-label="Filtrar por categoría"></div>
-  <div id="lista"></div>
-  <p id="vacio" class="vacio" hidden>No hay movimientos en este mes.</p>
+  <section data-panel-sec="gastos" aria-label="Gastos del mes">
+    <div id="filtros" class="filtros" role="group" aria-label="Filtrar por categoría"></div>
+    <div id="lista"></div>
+    <p id="vacio" class="vacio" hidden>No hay gastos en este mes.</p>
+  </section>
+
+  <section data-panel-sec="situacion" aria-label="Situación del mes" hidden>
+    <div class="resumen" aria-label="Totales del mes">
+      <div class="tarjeta-resumen"><span class="rotulo">Ingresos</span><strong id="sitIngresos" class="monto"></strong></div>
+      <div class="tarjeta-resumen"><span class="rotulo">Gastos</span><strong id="sitGastos" class="monto"></strong></div>
+      <div class="tarjeta-resumen"><span class="rotulo">Balance</span><strong id="sitBalance" class="monto"></strong></div>
+    </div>
+    <section class="grupo"><h2><span>Ingresos</span></h2><div id="sitIngresosDetalle"></div></section>
+    <section class="grupo"><h2><span>Gastos por categoría</span></h2><div id="sitGastosDetalle"></div></section>
+  </section>
+
+  <section data-panel-sec="historial" aria-label="Historial completo" hidden>
+    <div id="filtrosHist" class="filtros" role="group" aria-label="Filtrar historial">
+      <button class="chip" type="button" data-hist="todos" aria-pressed="true">Todo</button>
+      <button class="chip" type="button" data-hist="ingresos" aria-pressed="false">Ingresos</button>
+      <button class="chip" type="button" data-hist="gastos" aria-pressed="false">Gastos</button>
+    </div>
+    <div id="listaHistorial"></div>
+    <p id="vacioHistorial" class="vacio" hidden>No hay movimientos cargados.</p>
+  </section>
 </main>
 
 <button id="fab" class="fab" type="button" aria-label="Nuevo movimiento">+</button>
+
+<nav class="tabs" aria-label="Secciones">
+  <button class="tab" type="button" data-tab="ingresos">Ingresos</button>
+  <button class="tab" type="button" data-tab="gastos">Gastos</button>
+  <button class="tab" type="button" data-tab="situacion">Situación</button>
+  <button class="tab" type="button" data-tab="historial">Historial</button>
+</nav>
 
 <dialog id="dlgMovimiento" class="dialogo" aria-labelledby="dlgTitulo">
   <form id="formMovimiento" novalidate>
