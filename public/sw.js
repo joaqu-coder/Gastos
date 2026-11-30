@@ -1,10 +1,10 @@
 // Service Worker de Gastos: network-first para todo lo propio. /api/* nunca se cachea.
-const CACHE_VERSION = 'gastos-v1';
+const CACHE_VERSION = 'gastos-v2';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_VERSION)
-      .then((c) => c.addAll(['/', '/index.html', '/app.js', '/lib/core.js', '/design-system.css', '/ui-kit.css', '/manifest.json']))
+      .then((c) => c.addAll(['/', '/index.html', '/app.js', '/lib/core.js', '/design-system.css', '/ui-kit.css', '/manifest.json', '/icon.svg']))
       .then(() => self.skipWaiting())
   );
 });

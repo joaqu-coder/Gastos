@@ -9,6 +9,6 @@ binding = "ASSETS"
 not_found_handling = "single-page-application"
 
 [vars]
-# Repo de DATOS (privado, distinto del código). Cambiar por el propio.
+# Repo de DATOS (privado, distinto del código).
 GITHUB_REPO = "joaqu-coder/gastos-datos"
 GITHUB_BRANCH = "main"
